@@ -150,7 +150,7 @@
                     <div class="assignedto-info">
                         
                         <% if(grievance.assigned_To) {%>
-                            <p><%= (grievance.assignedtoHistory.length >0 ? "Reassigned To": "Assigned To") %>: <b><%= grievance.assigned_To %></b></p>
+                            <p><%= (grievance.assignedtoHistory.length >1 ? "Reassigned To": "Assigned To") %>: <b><%= grievance.assigned_To %></b></p>
                         <%}%>
                         <% if(!grievance.assigned_To) {%>
                             Not Assigned yet
