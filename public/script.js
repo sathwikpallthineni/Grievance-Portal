@@ -185,7 +185,7 @@ function renderGrievances(grievances) {
         <td>${grievance.raised_By}</td>
         <td><div class= "grievance-status ${(grievance.status==="Under Review"?"status-review":grievance.status==="In Progress"?"status-progress":grievance.status==="Resolved"?"status-resolved":"status-new")}">${grievance.status}</div></td>
         <td>${(grievance.assigned_To?grievance.assigned_To:"Un-Assigned")}</td>
-        <td>${(!grievance.assigned_To? "--":grievance.slaStatus && grievance.slaStatus === "Resolved"?`<div class="sla-badge sla-ontrack"> ${grievance.slaStatus}</div>`:grievance.slaStatus && grievance.slaStatus != "Resolved"?`<div class="sla-badge sla-breached"> ${grievance.slaStatus}</div>`: Date.now()<(grievance.duedate-(24*60*60*1000))?`<div class="sla-badge sla-ontrack">On-Track</div>`:Date.now()<grievance.duedate && Date.now()>(grievance.duedate-(24*60*60*1000))?`<div class="sla-badge sla-risk">At-Risk</div>`:`<div class="sla-badge sla-breached">Breached</div>`)}</td>
+        <td>${(!grievance.assigned_To? "--":grievance.slaStatus && grievance.slaStatus === "On Track"?`<div class="sla-badge sla-ontrack"> ${grievance.slaStatus}</div>`:grievance.slaStatus && grievance.slaStatus != "Resolved"?`<div class="sla-badge sla-breached"> ${grievance.slaStatus}</div>`: Date.now()<(grievance.duedate-(24*60*60*1000))?`<div class="sla-badge sla-ontrack">On-Track</div>`:Date.now()<grievance.duedate && Date.now()>(grievance.duedate-(24*60*60*1000))?`<div class="sla-badge sla-risk">At-Risk</div>`:`<div class="sla-badge sla-breached">Breached</div>`)}</td>
         <td>${new Date(grievance.createdAt).toLocaleString("en-IN") }</td>
         `
         table.appendChild(row);
