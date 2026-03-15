@@ -7,13 +7,13 @@ const { title } = require("process");
 
 module.exports.adminAtRiskDataFetch = async(req,res,next) => {
     try{
-         let page = parseInt(req.query.page, 10);
+    let page = parseInt(req.query.page, 10);
     let limit = parseInt(req.query.limit, 10);
     let skip = (page-1) * limit;
     let now = Date.now();
     let tommrow = Date.now()+(24*60*60*1000);
-    let count = await Grievance.find({slaStatus:{$ne:"Resolved"},duedate:{$gt:now,$lt:tommrow}}).countDocuments();
-    let data = await Grievance.find({slaStatus:{$ne:"Resolved"},duedate:{$gt:now,$lt:tommrow}}).skip(skip).limit(limit);
+    let count = await Grievance.find({slaStatus:{$ne:"On Track"},duedate:{$gt:now,$lt:tommrow}}).countDocuments();
+    let data = await Grievance.find({slaStatus:{$ne:"On Track"},duedate:{$gt:now,$lt:tommrow}}).skip(skip).limit(limit);
     let total = Math.ceil(count/limit);
     res.json({
         data:data,

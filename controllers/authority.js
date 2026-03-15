@@ -150,7 +150,6 @@ This is an automated message. Please do not reply.
     }
 
     await grievance.save();
-    console.log(grievance);
 
     if(User && User.email){
 
