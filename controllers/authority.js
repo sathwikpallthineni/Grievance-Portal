@@ -89,24 +89,58 @@ module.exports.authorityActions = async(req,res,next) => {
         grievance.Notes.Progress_Note = action_note;
 
         subject = `Grievance In Progress – ID #${grievance._id}`;
-         Email = `
-Your grievance is now in progress.
+         Email = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
+  
+  <h2 style="color:#2980b9;">Grievance Status Update</h2>
 
-Details:
-- Grievance ID: ${grievance._id}
-- Category: ${grievance.category}
-- Assigned Authority: ${grievance.assigned_To}
-- Status: In Progress
-- Updated On: ${new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
+  <p>Your grievance is now <strong>In Progress</strong>.</p>
+
+  <h3 style="margin-top:20px;">Details</h3>
+
+  <table style="border-collapse: collapse; width:100%; max-width:520px;">
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Grievance ID</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance._id}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Category</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.category}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Assigned Authority</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.assigned_To}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Status</strong></td>
+      <td style="padding:8px; border:1px solid #ddd; color:#e67e22;"><strong>In Progress</strong></td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Updated On</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">
+        ${new Date().toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
         })}
-The assigned authority is actively working on your grievance.
-You will be notified once it has been resolved.
+      </td>
+    </tr>
+  </table>
 
-This is an automated message. Please do not reply.
-`;
+  <p style="margin-top:20px;">
+    The assigned authority is actively working on your grievance.
+  </p>
+
+  <p>
+    You will be notified once it has been resolved.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+
+</div>`
     }
 
     if(action === "MarkResolved"){
@@ -130,39 +164,59 @@ This is an automated message. Please do not reply.
 
         subject = `Grievance Resolved – ID #${grievance._id}`;
 
-        Email = `
-Your grievance has been marked as resolved.
+        Email = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
 
-Details:
-- Grievance ID: ${grievance._id}
-- Category: ${grievance.category}
-- Resolved By: ${grievance.assigned_To}
-- Resolution Date: ${new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
+  <h2 style="color:#27ae60;">Grievance Resolved</h2>
+
+  <p>Your grievance has been marked as <strong>Resolved</strong>.</p>
+
+  <h3 style="margin-top:20px;">Resolution Details</h3>
+
+  <table style="border-collapse: collapse; width:100%; max-width:520px;">
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Grievance ID</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance._id}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Category</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.category}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Resolved By</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.assigned_To}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Resolution Date</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">
+        ${new Date().toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
         })}
+      </td>
+    </tr>
+  </table>
 
-If the issue is not fully resolved, please log in and raise a follow-up.
+  <p style="margin-top:20px;">
+    If the issue is not fully resolved, please log in and raise a follow-up request.
+  </p>
 
-This is an automated message. Please do not reply.
-`;
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+
+</div>`
     }
 
     await grievance.save();
 
-    if(User && User.email){
-
-      transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: User.email,
-        subject: subject,
-        text: Email,
-    })
-    .then(info => console.log("User email sent:", info.response))
-  .catch(err => console.log("User email error:", err.message));
-
+if(User && User.email){
+    const result = await sendEmail(User.email,subject,Email);
+    console.log("auth",result);
 }
+
 req.flash("success",`Marked as ${grievance.status}`);
   res.redirect(`/authority/${id}`);
    }catch(err){
