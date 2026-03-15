@@ -300,25 +300,34 @@ module.exports.adminUserBlock = async(req,res,next) => {
     }
     if(person.role === "user"){
         await Tracking.findOneAndUpdate({username:person.username},{$set:{status:"Blocked"}});
-        const userBlockEmail = `
-Your account has been temporarily restricted.
+        const userBlockEmail = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
 
-During this period, you will not be able to submit new grievances or track existing ones.
+  <h2 style="color:#c0392b;">Account Temporarily Restricted</h2>
 
-If you believe this action was taken in error, please contact support.
+  <p>Your account has been temporarily <strong>restricted</strong>.</p>
 
-This is an automated message. Please do not reply.
-`;
-        if(person.email){
-         transporter.sendMail({
-        from:process.env.EMAIL_USER,
-        to:person.email,
-        subject:'Account Temporarily Restricted',
-        text:userBlockEmail,
-    })
-    .then(info => console.log("User email sent:", info.response))
-    .catch(err => console.log("User email error:", err.message));
+  <div style="background:#f8f8f8; padding:12px; border:1px solid #eee; margin:20px 0;">
+    During this period, you will not be able to:
+    <ul style="margin-top:8px;">
+      <li>Submit new grievances</li>
+      <li>Track existing grievances</li>
+    </ul>
+  </div>
 
+  <p>
+    If you believe this action was taken in error, please contact the support team or system administrator.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+
+</div>`
+    if(person.email){
+        const result = await sendEmail(person.email,"Account Temporarily Restricted",userBlockEmail);
+        // console.log(result);
     }
     
    return res.redirect("/admin/users");
@@ -329,23 +338,37 @@ This is an automated message. Please do not reply.
         await Tracking.findOneAndUpdate({username:person.username},{$unset:{grievances:""},$set:{status:"Blocked"}});
         await Grievance.updateMany({assigned_To:person.username,status:{$ne:"Resolved"}},{$unset:{assigned_To:"",duedate:""},$set:{status:"Submitted"}});
 
-    const authBlockEmail = `Your account has been temporarily restricted.
+    const authBlockEmail = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
 
-During this period, your all assigned grievances will be unassigned.
+  <h2 style="color:#c0392b;">Account Temporarily Restricted</h2>
 
-If you believe this action was taken in error, please contact support.
+  <p>Your account has been temporarily <strong>restricted</strong>.</p>
 
-This is an automated message. Please do not reply.
-`;
+  <p>
+    During this period, all grievances currently assigned to you will be 
+    <strong>automatically unassigned</strong> and reassigned to other authorities if necessary.
+  </p>
+
+  <div style="background:#f8f8f8; padding:12px; border:1px solid #eee; margin:20px 0;">
+    <strong>Important:</strong> You will not be able to access grievance assignments
+    until your account restriction is lifted.
+  </div>
+
+  <p>
+    If you believe this action was taken in error, please contact the system administrator
+    or support team.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+
+</div>`;
     if(person.email){
-         transporter.sendMail({
-        from:process.env.EMAIL_USER,
-        to:person.email,
-        subject:'Account Temporarily Restricted',
-        text:authBlockEmail,
-    })
-    .then(info => console.log("User email sent:", info.response))
-    .catch(err => console.log("User email error:", err.message));
+        const result = await sendEmail(person.email,"Account Temporarily Restricted",authBlockEmail);
+        // console.log(result);
     }
         
    return res.redirect("/admin/authority");
@@ -369,25 +392,30 @@ module.exports.adminUserUnblock = async(req,res,next) => {
     }
     person.status = "Active";
     await person.save();
-    const personUnblockEmail = `
-Your account access has been restored.
 
-You may now log in and continue using the grievance portal.
+    const personUnblockEmail = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
 
-If you experience any issues, please contact support.
+  <h2 style="color:#27ae60;">Account Access Restored</h2>
 
-This is an automated message. Please do not reply.
-`;
+  <p>Your account access has been successfully <strong>restored</strong>.</p>
+
+  <div style="background:#f8f8f8; padding:12px; border:1px solid #eee; margin:20px 0;">
+    You may now log in and continue using the grievance portal normally.
+  </div>
+
+  <p>
+    If you experience any issues while accessing your account, please contact the support team.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+
+</div>`;
     if(person.email) {
-          transporter.sendMail({
-        from:process.env.EMAIL_USER,
-        to:person.email,
-        subject:'Account Access Restored',
-        text:personUnblockEmail, 
-    })
-    .then(info => console.log("User email sent:", info.response))
-  .catch(err => console.log("User email error:", err.message));
-
+        const result = await sendEmail(person.email,"Account Access Restored",personUnblockEmail);
     }
     if(person.role === "user"){
         res.redirect("/admin/users");
@@ -395,7 +423,6 @@ This is an automated message. Please do not reply.
     if(person.role === "Authority"){
         res.redirect("/admin/authority");
     }
-    
     }catch(err){
         next(err);
     }
@@ -591,58 +618,112 @@ module.exports.adminAssigningGrievance = async(req,res,next) => {
         month: "short",
         year: "numeric"
     });
-    const authEmail = `
-             A new grievance has been assigned to you.
+    const authEmail = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
 
-           Details:
-             - Grievance ID: ${grievance._id}
-            - Category: ${grievance.category}
-            - Raised By: ${grievance.raised_By}
-            - Deadline: ${formattedDueDate}
+  <h2 style="color:#8e44ad;">New Grievance Assigned</h2>
 
-        Please log in to the portal to review the grievance.`;
+  <p>A new grievance has been assigned to you.</p>
 
-    const userEmail = `Your grievance has been successfully assigned to the ${grievance.assigned_To}.
+  <h3 style="margin-top:20px;">Assignment Details</h3>
 
-          Grievance ID: ${grievance._id}
-         Category: ${grievance.category}
-         Assigned To: ${grievance.assigned_To}
-         Assigned On: ${new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
+  <table style="border-collapse: collapse; width:100%; max-width:520px;">
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Grievance ID</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance._id}</td>
+    </tr>
+
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Category</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.category}</td>
+    </tr>
+
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Raised By</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.raised_By}</td>
+    </tr>
+
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Deadline</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${formattedDueDate}</td>
+    </tr>
+  </table>
+
+  <p style="margin-top:20px;">
+    Please log in to the portal to review the grievance and begin the resolution process.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated notification from the grievance system.
+  </p>
+
+</div>`
+
+    const userEmail = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
+
+  <h2 style="color:#16a085;">Grievance Assigned</h2>
+
+  <p>Your grievance has been successfully assigned to the concerned authority.</p>
+
+  <h3 style="margin-top:20px;">Assignment Details</h3>
+
+  <table style="border-collapse: collapse; width:100%; max-width:520px;">
+    
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Grievance ID</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance._id}</td>
+    </tr>
+
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Category</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.category}</td>
+    </tr>
+
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Assigned To</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.assigned_To}</td>
+    </tr>
+
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Assigned On</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">
+        ${new Date().toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
         })}
-         
+      </td>
+    </tr>
 
-The authority will review your grievance and update the status soon.
-You can track updates by logging into the portal.
+  </table>
 
-This is an automated message. Please do not reply.`
-await transporter.verify();   // checks SMTP connection
-console.log("SMTP connected");
+  <p style="margin-top:20px;">
+    The assigned authority will review your grievance and update the status soon.
+  </p>
+
+  <p>
+    You can track updates by logging into the portal.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+
+</div>`
+
 if(User.email){
-      transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: User.email,
-        subject: "Your Grievance Has Been Assigned",
-        text: userEmail,
-})
-.then(info => console.log("User email sent:", info.response))
-.catch(err => console.log("User email error:", err.message));
-
+    const result = await sendEmail(User.email,"Your Grievance Has Been Assigned",userEmail);
+    // console.log(result);
 }
+
 if(auth.email){
- transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: auth.email,
-        subject: `New Grievance Assigned – ID #${grievance._id}`,
-        text: authEmail,
-})
-.then(info => console.log("User email sent:", info.response))
-.catch(err => console.log("User email error:", err.message));
-
+     const result = await sendEmail(User.email,`New Grievance Assigned – ID #${grievance._id}`,authEmail);
+    // console.log(result);
 }
-    res.redirect("/admin/assign");
+res.redirect("/admin/assign");
     }catch(err){
         next(err);
     }
