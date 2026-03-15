@@ -618,7 +618,8 @@ The authority will review your grievance and update the status soon.
 You can track updates by logging into the portal.
 
 This is an automated message. Please do not reply.`
-
+await transporter.verify();   // checks SMTP connection
+console.log("SMTP connected");
 if(User.email){
       transporter.sendMail({
         from: process.env.EMAIL_USER,
