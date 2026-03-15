@@ -1,14 +1,20 @@
-require("dotenv").config();
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
+const resend = new Resend(process.env.RESEND_APIKEY);
+
+async function sendEmail(to, subject, html) {
+  try {
+    const response = await resend.emails.send({
+      from: "onboarding@resend.dev",
+      to,
+      subject,
+      html
+    });
+
+    return response;
+  } catch (error) {
+    console.error(error);
   }
-});
+}
 
-module.exports = transporter;
+module.exports = sendEmail;

@@ -1,7 +1,7 @@
 const Tracking = require("../models/Main");
 const Grievance = require("../models/grievance");
 const mongoose = require("mongoose");
-const transporter = require("../utils/email");
+const sendEmail = require("../utils/email");
 const { title } = require("process");
 
 

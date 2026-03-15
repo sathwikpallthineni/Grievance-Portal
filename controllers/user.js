@@ -5,7 +5,7 @@ const multer  = require('multer');
 const mongoose = require("mongoose");
 const upload = multer({ storage });
 const jwt = require('jsonwebtoken');
-const transporter = require("../utils/email");
+const sendEmail = require("../utils/email");
 const { title } = require("process");
 
 
@@ -131,6 +131,9 @@ module.exports.userNewPage = async(req,res,next) => {
         return res.status(403).send("User is Blocked cannot create new Grievances");
     }
     let admin = await Tracking.findOne({role:"admin"});
+    if(!admin){
+       return res.status(404).send("user Not Found");
+    }
 
     let grievance = new Grievance({
         ...req.body,
@@ -143,63 +146,114 @@ module.exports.userNewPage = async(req,res,next) => {
     user.grievances.push(grievance);
     await grievance.save();
     await user.save();
+if(user.email){
 
-    const grievanceCreatedUserEmail = `
-Your grievance has been successfully submitted.
+    let UserEmailBody = `<div style="font-family: Arial, sans-serif; line-height:1.6; color:#333;">
+  <h2 style="color:#2c3e50;">Grievance Submitted Successfully</h2>
 
-Details:
-- Grievance ID: ${grievance._id}
-- Category: ${grievance.category}
-- Submitted On: ${new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
+  <p>Your grievance has been successfully submitted.</p>
+
+  <h3 style="margin-top:20px;">Details</h3>
+
+  <table style="border-collapse: collapse; width:100%; max-width:500px;">
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Grievance ID</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance._id}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Category</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.category}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Submitted On</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">
+        ${new Date().toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
         })}
-- Current Status: Pending Assignment
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Status</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">Pending Assignment</td>
+    </tr>
+  </table>
 
-Our team will review and assign it to the appropriate authority.
+  <p style="margin-top:20px;">
+    Our team will review your grievance and assign it to the appropriate authority.
+  </p>
 
-You will be notified once it has been assigned.
+  <p>
+    You will be notified once it has been assigned.
+  </p>
 
-This is an automated message. Please do not reply.
-`;
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
 
-const grievanceCreatedAdminEmail = `
-A new grievance has been submitted and requires assignment.
+  <p style="font-size:12px; color:#777;">
+    This is an automated message. Please do not reply.
+  </p>
+</div>`
 
-Details:
-- Grievance ID: ${grievance._id}
-- Category: ${grievance.category}
-- Raised By: ${user.username}
-- Submitted On: ${new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-        })}
+    const result = await sendEmail(user.email,`Grievance Submitted – ${grievance._id}`,UserEmailBody);
+    console.log(result);
 
-Please log in to review and assign the grievance to the appropriate authority.
-`;
-
-
-if (user && user.email) {
-  transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to: user.email,
-    subject: `Grievance Submitted – ${grievance._id}`,
-    text: grievanceCreatedUserEmail,
-  }).then(info => console.log("User email sent:", info.response))
-  .catch(err => console.log("User email error:", err.message));
 }
 
-if (admin && admin.email) {
-  transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to: admin.email,
-    subject: `New Grievance Submitted – ID #${grievance._id}`,
-    text: grievanceCreatedAdminEmail
-  }).then(info => console.log("admin email sent:", info.response))
-  .catch(err => console.log("admin email error:", err.message))
+
+if(admin.email){
+
+    let AdminEmailBody = `<div style="font-family: Arial, sans-serif; color:#333; line-height:1.6;">
+  
+  <h2 style="color:#c0392b;">New Grievance Submitted</h2>
+
+  <p>A new grievance has been submitted and requires assignment.</p>
+
+  <h3 style="margin-top:20px;">Grievance Details</h3>
+
+  <table style="border-collapse: collapse; width:100%; max-width:500px;">
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Grievance ID</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance._id}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Category</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${grievance.category}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Raised By</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">${user.username}</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ddd;"><strong>Submitted On</strong></td>
+      <td style="padding:8px; border:1px solid #ddd;">
+        ${new Date().toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        })}
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin-top:20px;">
+    Please log in to review and assign the grievance to the appropriate authority.
+  </p>
+
+  <hr style="margin:25px 0; border:none; border-top:1px solid #eee;">
+
+  <p style="font-size:12px; color:#777;">
+    This is an automated notification from the grievance system.
+  </p>
+
+</div>`
+
+    const result = await sendEmail(admin.email,`Grievance Submitted – ${grievance._id}`,AdminEmailBody);
+    console.log(result);
+
 }
+
+
 
  req.flash("success","Grievance submitted successfully. Please check your email for confirmation and further updates.");
     res.redirect("/user");
