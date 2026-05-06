@@ -7,6 +7,24 @@ The system includes **role-based access control, SLA monitoring, escalation trac
 This project demonstrates a workflow-based complaint management system similar to helpdesk or ticketing platforms used in real organizations.
 
 ---
+## Demo Access
+
+Admin:
+username: admin
+password: admin123  
+
+Authority:
+username: mangama
+password: password  
+
+User:
+username: mahesh  
+password: password  
+
+## How to Test
+1. Login as User → create grievance
+2. Login as Admin → assign authority
+3. Login as Authority → update status
 
 ## Features
 
